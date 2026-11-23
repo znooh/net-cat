@@ -37,7 +37,7 @@ func StartTCPserver(port string) error {
 	address := ":" + port
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		return fmt.Errorf("Cant listene: %w", err)
+		return fmt.Errorf("failed to start TCP server: %w", err)
 	}
 
 	defer listener.Close()

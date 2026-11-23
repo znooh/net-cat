@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-func main(){
+func main() {
 	if len(os.Args) > 2 {
 		fmt.Println("[USAGE]: ./TCPChat $port")
 		return
@@ -16,7 +16,7 @@ func main(){
 	var err error
 
 	if len(os.Args) == 2 {
-		port , err = server.ValidateInputPort(os.Args[1])
+		port, err = server.ValidateInputPort(os.Args[1])
 		if err != nil {
 			fmt.Println(err)
 			return
@@ -25,9 +25,7 @@ func main(){
 
 	err = server.StartTCPserver(port)
 	if err != nil {
-		log.Fatal(err)
-		return
+		log.Println(err)
 	}
 
 }
-
