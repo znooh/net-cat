@@ -25,7 +25,8 @@ func RemoveClients(conn net.Conn) {
 	for i, connection := range RegisteredClients {
 		if connection == conn {
 			RegisteredClients = append(RegisteredClients[:i], RegisteredClients[i+1:] ...)
-			conn.Close()
+			// handle the closing of connection at the deteacting stage
+			//conn.Close()
 			break
 		}
 	}
@@ -65,7 +66,11 @@ func StartTCPserver(port string) error {
 		// use bool var to avoid access to shared data the RegesteredClinets
 		if !accepted {
 			conn.Close()
+		} else {
+			// pass the conn object to function that handles the clients
+			//go HandleCilent(conn)
 		}
+
 		
 
 	}
