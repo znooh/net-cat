@@ -5,7 +5,11 @@ import (
 	"fmt"
 	//"log"
 	"strconv"
+	"sync"
 )
+
+var mu sync.Mutex
+var RegisteredClients []net.Conn
 
 func ValidateInputPort(port string) (string, error) {
 	num, err := strconv.Atoi(port)
@@ -31,8 +35,27 @@ func StartTCPserver(port string) error {
 		if err != nil {
 			return fmt.Errorf("Cant listene: %w", err)
 		}
-		fmt.Println("client connected!", conn.RemoteAddr())
-		conn.Close()
+
+		accepted := false
+
+		// the mutex prevent two goroutines using the same mutex 
+		// from simultaneously registering client beyond the limit.
+
+		mu.Lock()
+		if len(RegisteredClients) < 10 {
+			accepted = true
+			fmt.Println("client connected!", conn.RemoteAddr())
+			RegisteredClients = append(RegisteredClients, conn)
+		} else {
+			fmt.Println("Client limit was reached. Try to connect later.")
+		}
+		mu.Unlock()
+		// use bool var to avoid access to shared data the RegesteredClinets
+		if !accepted {
+			conn.Close()
+		}
+		
+
 	}
 
 
