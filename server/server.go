@@ -19,6 +19,18 @@ func ValidateInputPort(port string) (string, error) {
 	return port, nil
 }
 
+func RemoveClients(conn net.Conn) {
+	mu.Lock()
+	defer mu.Unlock()
+	for i, connection := range RegisteredClients {
+		if connection == conn {
+			RegisteredClients = append(RegisteredClients[:i], RegisteredClients[i+1:] ...)
+			conn.Close()
+			break
+		}
+	}
+}
+
 func StartTCPserver(port string) error {
 	// strat TCP server listener on a port
 	address := ":" + port
