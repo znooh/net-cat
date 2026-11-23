@@ -1,9 +1,12 @@
 package server
 
 import (
-	"net"
 	"fmt"
+	"net"
+	"time"
+
 	//"log"
+	"errors"
 	"strconv"
 	"sync"
 )
@@ -46,7 +49,19 @@ func StartTCPserver(port string) error {
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			return fmt.Errorf("Cant listene: %w", err)
+			if errors.Is(err, net.ErrClosed) {
+				// this is to return only if the listener is closed
+				return fmt.Errorf("The server is colsed cant connect now: %w", err)
+			}
+
+			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+					time.Sleep(500 * time.Millisecond)
+					continue
+			} else {
+				return fmt.Errorf("Unknow error Accept failed: %w", err)
+			}
+		
+			//return fmt.Errorf("Cant listene: %w", err)
 		}
 
 		accepted := false
@@ -65,15 +80,19 @@ func StartTCPserver(port string) error {
 		mu.Unlock()
 		// use bool var to avoid access to shared data the RegesteredClinets
 		if !accepted {
-			conn.Close()
+			_, err = conn.Write([]byte("server is full. Try again later\n"))
+			if err != nil {
+				fmt.Printf("failed to send rejection message to rejected client: %v\n", err)
+			}
+			err = conn.Close()
+			if err != nil {
+				fmt.Printf("failed to close rejected client connection: %v\n", err)
+			}
 		} else {
 			// pass the conn object to function that handles the clients
 			//go HandleCilent(conn)
 		}
 
-		
-
 	}
-
 
 }
