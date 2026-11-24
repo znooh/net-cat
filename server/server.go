@@ -90,7 +90,7 @@ func StartTCPserver(port string) error {
 			}
 		} else {
 			// pass the conn object to function that handles the clients
-			//go HandleCilent(conn)
+			go HandleClient(conn)
 		}
 
 	}
