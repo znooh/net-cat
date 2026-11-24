@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"net"
 	"strings"
 )
@@ -25,47 +26,77 @@ const welcomeMessage = "Welcome to TCP-Chat!\n" +
 	"\\____   )MMMMMP|   .'\n" +
 	"     `-'       `--'\n"
 
+func SendWelcomeMessage(conn net.Conn) error {
+	_, err := conn.Write([]byte(welcomeMessage))
+	if err != nil {
+		return fmt.Errorf("failed to send welcome message: %w", err)
+	}
+	return nil
+}
+func ReadClientName(conn net.Conn, reader *bufio.Reader) (string, error) {
+	for {
+		_, err := conn.Write([]byte("[ENTER YOUR NAME]: "))
+		if err != nil {
+			return "", fmt.Errorf("failed to send name prompt: %w", err)
+		}
+
+		name, err := reader.ReadString('\n')
+		if err != nil {
+			return "", fmt.Errorf("failed to read client name: %w", err)
+		}
+
+		name = strings.TrimSpace(name)
+
+		if name != "" {
+			return name, nil
+		}
+
+		_, err = conn.Write([]byte("Name cannot be empty. Please try again\n"))
+		if err != nil {
+			return "", fmt.Errorf("failed to send validation message: %w", err)
+		}
+	}
+}
+
+func HandleMessages(reader *bufio.Reader, name string) error {
+	for {
+		message, err := reader.ReadString('\n')
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return fmt.Errorf("failed to read message: %w", err)
+		}
+
+		message = strings.TrimSpace(message)
+		fmt.Printf("%s: %s\n", name, message)
+	}
+}
+
 func HandleClient(conn net.Conn) {
 	defer conn.Close()
 	defer RemoveClients(conn)
 
-	_, err := conn.Write([]byte(welcomeMessage))
+	err := SendWelcomeMessage(conn)
 	if err != nil {
-		fmt.Printf("Failed to send welcome message: %v\n", err)
+		fmt.Println(err)
 		return
 	}
 
 	reader := bufio.NewReader(conn)
-	var name string
-	for {
-		_, err := conn.Write([]byte("[ENTER YOUR NAME]: "))
-		if err != nil {
-			fmt.Printf("Failed to send name prompt: %v\n", err)
-			return
-		}
-		name, err = reader.ReadString('\n')
-		if err != nil {
-			fmt.Printf("Failed to read client name: %v\n", err)
-			return
-		}
-		name = strings.TrimSpace(name)
-		if name != "" {
-			break
-		}
-		_, err = conn.Write([]byte("Name cannot be empty. Please try again\n"))
-		if err != nil {
-			fmt.Printf("Failed to send validation message: %v\n", err)
-			return
-		}
+
+	name, err := ReadClientName(conn, reader)
+	if err != nil {
+		fmt.Println(err)
+		return
 	}
+
 	fmt.Printf("%s has joined the chat\n", name)
 
-	for {
-		_, err := reader.ReadString('\n')
-		if err != nil {
-			return
-		}
-
+	err = HandleMessages(reader, name)
+	if err != nil {
+		fmt.Println(err)
 	}
 
+	fmt.Printf("%s has disconnected\n", name)
 }
