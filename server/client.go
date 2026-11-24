@@ -69,6 +69,7 @@ func HandleMessages(reader *bufio.Reader, name string) error {
 		}
 
 		message = strings.TrimSpace(message)
+		// TODO: Call the message broadcasting function.
 		fmt.Printf("%s: %s\n", name, message)
 	}
 }
@@ -92,6 +93,8 @@ func HandleClient(conn net.Conn) {
 	}
 
 	fmt.Printf("%s has joined the chat\n", name)
+	// TODO: Call the join notification function.
+	// TODO: Call the chat history function.
 
 	err = HandleMessages(reader, name)
 	if err != nil {
@@ -99,4 +102,5 @@ func HandleClient(conn net.Conn) {
 	}
 
 	fmt.Printf("%s has disconnected\n", name)
+	// TODO: Call the leave notification function.
 }
