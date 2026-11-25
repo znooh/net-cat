@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"net"
 	"errors"
-	"strconv"
 	"sync"
+	"strings"
 )
 
 var mu sync.Mutex
 var RegisteredClients []net.Conn
 
 func ValidateInputPort(port string) (string, error) {
-	num, err := strconv.Atoi(port)
+	num, err := Atoi(port)
 	if err != nil || !(num >= 1024 && num <= 65535){
 		return "" , fmt.Errorf("You have enterd invalid port number")
 	}
@@ -88,3 +88,27 @@ func StartTCPserver(port string) error {
 
 }
 
+func Atoi(s string) (int, error) {
+	s = strings.TrimSpace(s)
+	if strings.ReplaceAll(s, " ", "") == "" || s == "" {
+		return 0, fmt.Errorf("Invaild port number")
+	}
+	// check for - or invaled in the first digit
+	r := []rune(s)
+
+	if r[0] == '-' {
+		return 0, fmt.Errorf("Invalid port number")
+	} 
+
+	finalnum := 0
+	// convert to int
+	for i := 0; i <= len(r)-1; i++ {
+		if r[i] < '0' || r[i] > '9' {
+			return 0, fmt.Errorf("Invalid port number")
+		}
+		d := int(r[i] - '0')
+		finalnum = finalnum*10 + d
+	}
+
+	return finalnum, nil
+}
