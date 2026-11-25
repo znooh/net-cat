@@ -1,18 +1,33 @@
 package server
 
 import (
-	"net"
 	"fmt"
-	//"log"
-	"strconv"
+	"net"
+	"errors"
+	"sync"
+	"strings"
 )
 
+var mu sync.Mutex
+var RegisteredClients []net.Conn
+
 func ValidateInputPort(port string) (string, error) {
-	num, err := strconv.Atoi(port)
+	num, err := Atoi(port)
 	if err != nil || !(num >= 1024 && num <= 65535){
 		return "" , fmt.Errorf("You have enterd invalid port number")
 	}
 	return port, nil
+}
+
+func RemoveClients(conn net.Conn) {
+	mu.Lock()
+	defer mu.Unlock()
+	for i, connection := range RegisteredClients {
+		if connection == conn {
+			RegisteredClients = append(RegisteredClients[:i], RegisteredClients[i+1:] ...)
+			break
+		}
+	}
 }
 
 func StartTCPserver(port string) error {
@@ -20,7 +35,7 @@ func StartTCPserver(port string) error {
 	address := ":" + port
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		return fmt.Errorf("Cant listene: %w", err)
+		return fmt.Errorf("failed to start TCP server: %w", err)
 	}
 
 	defer listener.Close()
@@ -29,11 +44,60 @@ func StartTCPserver(port string) error {
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			return fmt.Errorf("Cant listene: %w", err)
+			if errors.Is(err, net.ErrClosed) {
+				return nil
+			}
+
+			return fmt.Errorf("Unknow error Accept failed: %w", err)
 		}
-		fmt.Println("client connected!", conn.RemoteAddr())
-		conn.Close()
+
+		accepted := false
+
+		mu.Lock()
+		if len(RegisteredClients) < 10 {
+			accepted = true
+			fmt.Println("client connected!", conn.RemoteAddr())
+			RegisteredClients = append(RegisteredClients, conn)
+		} else {
+			fmt.Println("Client limit was reached. Try to connect later.")
+		}
+		mu.Unlock()
+		// use bool var to avoid access to shared data the RegesteredClinets
+		if !accepted {
+			_, err = conn.Write([]byte("server is full. Try again later\n"))
+			if err != nil {
+				fmt.Printf("failed to send rejection message to rejected client: %v\n", err)
+			}
+			err = conn.Close()
+			if err != nil {
+				fmt.Printf("failed to close rejected client connection: %v\n", err)
+			}
+		} else {
+			// pass the conn object to function that handles the clients
+		}
+
 	}
 
+}
 
+func Atoi(s string) (int, error) {
+	s = strings.TrimSpace(s)
+	if strings.ReplaceAll(s, " ", "") == "" || s == "" {
+		return 0, fmt.Errorf("Invaild port number")
+	}
+	r := []rune(s)
+	if r[0] == '-' {
+		return 0, fmt.Errorf("Invalid port number")
+	} 
+
+	finalnum := 0
+	for i := 0; i <= len(r)-1; i++ {
+		if r[i] < '0' || r[i] > '9' {
+			return 0, fmt.Errorf("Invalid port number")
+		}
+		d := int(r[i] - '0')
+		finalnum = finalnum*10 + d
+	}
+
+	return finalnum, nil
 }
