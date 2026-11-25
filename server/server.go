@@ -3,9 +3,6 @@ package server
 import (
 	"fmt"
 	"net"
-	"time"
-
-	//"log"
 	"errors"
 	"strconv"
 	"sync"
@@ -51,17 +48,11 @@ func StartTCPserver(port string) error {
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				// this is to return only if the listener is closed
-				return fmt.Errorf("The server is colsed cant connect now: %w", err)
+				//return fmt.Errorf("The server is colsed cant connect now: %w", err)
+				return nil
 			}
 
-			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
-					time.Sleep(500 * time.Millisecond)
-					continue
-			} else {
-				return fmt.Errorf("Unknow error Accept failed: %w", err)
-			}
-		
-			//return fmt.Errorf("Cant listene: %w", err)
+			return fmt.Errorf("Unknow error Accept failed: %w", err)
 		}
 
 		accepted := false
@@ -96,3 +87,4 @@ func StartTCPserver(port string) error {
 	}
 
 }
+
