@@ -25,8 +25,6 @@ func RemoveClients(conn net.Conn) {
 	for i, connection := range RegisteredClients {
 		if connection == conn {
 			RegisteredClients = append(RegisteredClients[:i], RegisteredClients[i+1:] ...)
-			// handle the closing of connection at the deteacting stage
-			//conn.Close()
 			break
 		}
 	}
@@ -47,8 +45,6 @@ func StartTCPserver(port string) error {
 		conn, err := listener.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
-				// this is to return only if the listener is closed
-				//return fmt.Errorf("The server is colsed cant connect now: %w", err)
 				return nil
 			}
 
@@ -56,9 +52,6 @@ func StartTCPserver(port string) error {
 		}
 
 		accepted := false
-
-		// the mutex prevent two goroutines using the same mutex 
-		// from simultaneously registering client beyond the limit.
 
 		mu.Lock()
 		if len(RegisteredClients) < 10 {
@@ -81,7 +74,6 @@ func StartTCPserver(port string) error {
 			}
 		} else {
 			// pass the conn object to function that handles the clients
-			//go HandleCilent(conn)
 		}
 
 	}
@@ -93,15 +85,12 @@ func Atoi(s string) (int, error) {
 	if strings.ReplaceAll(s, " ", "") == "" || s == "" {
 		return 0, fmt.Errorf("Invaild port number")
 	}
-	// check for - or invaled in the first digit
 	r := []rune(s)
-
 	if r[0] == '-' {
 		return 0, fmt.Errorf("Invalid port number")
 	} 
 
 	finalnum := 0
-	// convert to int
 	for i := 0; i <= len(r)-1; i++ {
 		if r[i] < '0' || r[i] > '9' {
 			return 0, fmt.Errorf("Invalid port number")
