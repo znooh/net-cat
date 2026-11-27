@@ -1,11 +1,11 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"net"
-	"errors"
-	"sync"
 	"strings"
+	"sync"
 )
 
 var mu sync.Mutex
@@ -13,8 +13,8 @@ var RegisteredClients []net.Conn
 
 func ValidateInputPort(port string) (string, error) {
 	num, err := Atoi(port)
-	if err != nil || !(num >= 1024 && num <= 65535){
-		return "" , fmt.Errorf("You have enterd invalid port number")
+	if err != nil || !(num >= 1024 && num <= 65535) {
+		return "", fmt.Errorf("You have enterd invalid port number")
 	}
 	return port, nil
 }
@@ -24,7 +24,7 @@ func RemoveClients(conn net.Conn) {
 	defer mu.Unlock()
 	for i, connection := range RegisteredClients {
 		if connection == conn {
-			RegisteredClients = append(RegisteredClients[:i], RegisteredClients[i+1:] ...)
+			RegisteredClients = append(RegisteredClients[:i], RegisteredClients[i+1:]...)
 			break
 		}
 	}
@@ -74,6 +74,7 @@ func StartTCPserver(port string) error {
 			}
 		} else {
 			// pass the conn object to function that handles the clients
+			go HandleClient(conn)
 		}
 
 	}
@@ -88,7 +89,7 @@ func Atoi(s string) (int, error) {
 	r := []rune(s)
 	if r[0] == '-' {
 		return 0, fmt.Errorf("Invalid port number")
-	} 
+	}
 
 	finalnum := 0
 	for i := 0; i <= len(r)-1; i++ {
