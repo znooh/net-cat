@@ -58,7 +58,8 @@ func ReadClientName(conn net.Conn, reader *bufio.Reader) (string, error) {
 	}
 }
 
-func HandleMessages(reader *bufio.Reader, name string) error {
+func HandleMessages(conn net.Conn, reader *bufio.Reader, name string) error {
+	// the first prompt is sent by JoinChat, later ones by ProcessMessage
 	for {
 		message, err := reader.ReadString('\n')
 		if err != nil {
@@ -69,8 +70,11 @@ func HandleMessages(reader *bufio.Reader, name string) error {
 		}
 
 		message = strings.TrimSpace(message)
-		// TODO: Call the message broadcasting function.
-		fmt.Printf("%s: %s\n", name, message)
+
+		err = ProcessMessage(conn, name, message)
+		if err != nil {
+			return fmt.Errorf("failed to send prompt: %w", err)
+		}
 	}
 }
 
@@ -92,15 +96,20 @@ func HandleClient(conn net.Conn) {
 		return
 	}
 
-	fmt.Printf("%s has joined the chat\n", name)
-	// TODO: Call the join notification function.
-	// TODO: Call the chat history function.
+	err = JoinChat(conn, name)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 
-	err = HandleMessages(reader, name)
+	defer LeaveChat(conn, name)
+
+	fmt.Printf("%s has joined the chat\n", name)
+
+	err = HandleMessages(conn, reader, name)
 	if err != nil {
 		fmt.Println(err)
 	}
 
 	fmt.Printf("%s has disconnected\n", name)
-	// TODO: Call the leave notification function.
 }
